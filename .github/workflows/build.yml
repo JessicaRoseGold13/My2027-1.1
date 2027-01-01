@@ -1,0 +1,50 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          curl -sL -o xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q xcodegen.zip
+          ls -la
+          find . -maxdepth 3 -name xcodegen -type f
+          chmod +x xcodegen/bin/xcodegen || true
+          echo "$PWD/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Check XcodeGen
+        run: xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project My2027.xcodeproj \
+            -scheme My2027 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/My2027.app Payload/
+          zip -r My2027.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: My2027-ipa
+          path: My2027.ipa
