@@ -5,23 +5,30 @@ struct WrapView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    Text("Your \(store.year) Wrap")
-                        .font(.title.bold())
+            ZStack {
+                ScreenBackground()
+                ScrollView {
+                    VStack(spacing: 16) {
+                        Text("Your \(store.year) Wrap")
+                            .font(.system(size: 34, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, alignment: .leading)
 
-                    WrapCard(icon: "book.fill", title: "Books read", value: "\(store.entries.filter { $0.kind == "Book" }.count)")
-                    WrapCard(icon: "gamecontroller.fill", title: "Games played", value: "\(store.entries.filter { $0.kind == "Game" }.count)")
-                    WrapCard(icon: "leaf.fill", title: "Plants grown", value: "\(store.entries.filter { $0.kind == "Plant" }.count)")
-                    WrapCard(icon: "face.smiling.fill", title: "Moods logged", value: "\(store.entries.filter { $0.kind == "Mood" }.count)")
+                        WrapCard(icon: "book.fill", title: "Books read", value: "\(store.count("Book"))")
+                        WrapCard(icon: "gamecontroller.fill", title: "Games played", value: "\(store.count("Game"))")
+                        WrapCard(icon: "leaf.fill", title: "Plants grown", value: "\(store.count("Plant"))")
+                        WrapCard(icon: "face.smiling.fill", title: "Moods logged", value: "\(store.count("Mood"))")
 
-                    Text("More stats (photos, places, music) will show up here once they're wired in.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                        Card {
+                            Text("Photos, places and music will land here once they're connected in Stats.")
+                                .font(.footnote).foregroundStyle(Theme.sub)
+                        }
+                    }
+                    .padding()
                 }
-                .padding()
             }
             .navigationTitle("Wrap")
+            .toolbarBackground(Theme.bg, for: .navigationBar)
         }
     }
 }
@@ -32,15 +39,15 @@ struct WrapCard: View {
     let value: String
 
     var body: some View {
-        HStack {
-            Image(systemName: icon).font(.title2).frame(width: 40)
-            VStack(alignment: .leading) {
-                Text(title).font(.headline)
-                Text(value).font(.title.bold())
+        Card {
+            HStack(spacing: 16) {
+                Image(systemName: icon).font(.title2).foregroundStyle(Theme.accent).frame(width: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline).foregroundStyle(Theme.sub)
+                    Text(value).font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                }
+                Spacer()
             }
-            Spacer()
         }
-        .padding()
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 18))
     }
 }

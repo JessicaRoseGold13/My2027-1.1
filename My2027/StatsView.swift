@@ -1,87 +1,129 @@
 import SwiftUI
 import Photos
+import CoreLocation
 import EventKit
-import HealthKit
 
 struct StatsView: View {
+    @StateObject private var loc = LocationHelper()
     @State private var photoCount: Int?
     @State private var eventCount: Int?
-    @State private var steps: Int?
+    @State private var status: String = ""
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("Photos") {
-                    row("Photos this year", photoCount.map(String.init) ?? "—")
-                    Button("Allow Photos") { requestPhotos() }
-                }
-                Section("Calendar") {
-                    row("Events this year", eventCount.map(String.init) ?? "—")
-                    Button("Allow Calendar") { requestCalendar() }
-                }
-                Section("Health") {
-                    row("Steps this year", steps.map { "\($0)" } ?? "—")
-                    Button("Allow Health") { requestHealth() }
-                }
-                Section("Coming soon") {
-                    Text("Places (Location) and Music listening need a bit more setup — we'll add them next.")
-                        .font(.footnote).foregroundStyle(.secondary)
+            ZStack {
+                ScreenBackground()
+                ScrollView {
+                    VStack(spacing: 14) {
+                        Card {
+                            HStack {
+                                Image(systemName: "info.circle").foregroundStyle(Theme.accent)
+                                Text(status.isEmpty ? "Tap a button to connect a source." : status)
+                                    .font(.footnote).foregroundStyle(Theme.sub)
+                            }
+                        }
+                        BigStat(value: photoCount.map(String.init) ?? "—", label: "Photos this year", icon: "photo.on.rectangle.angled")
+                        Button("Allow Photos") { requestPhotos() }.buttonStyle(.borderedProminent).tint(Theme.accent)
+
+                        BigStat(value: eventCount.map(String.init) ?? "—", label: "Events this year", icon: "calendar")
+                        Button("Allow Calendar") { requestCalendar() }.buttonStyle(.borderedProminent).tint(Theme.accent)
+
+                        BigStat(value: loc.placeName ?? "—", label: "Current place", icon: "mappin.and.ellipse")
+                        Button("Allow Location") { loc.request() }.buttonStyle(.borderedProminent).tint(Theme.accent)
+
+                        Card {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Health").font(.headline).foregroundStyle(.white)
+                                Text("Health data needs a paid Apple Developer account, so it's off for now.")
+                                    .font(.footnote).foregroundStyle(Theme.sub)
+                            }
+                        }
+                    }
+                    .padding()
                 }
             }
             .navigationTitle("Stats")
+            .toolbarBackground(Theme.bg, for: .navigationBar)
         }
     }
 
-    func row(_ label: String, _ value: String) -> some View {
-        HStack { Text(label); Spacer(); Text(value).bold() }
-    }
-
-    func yearStart() -> Date {
-        let year = Calendar.current.component(.year, from: Date())
-        return Calendar.current.date(from: DateComponents(year: year, month: 1, day: 1))!
-    }
-
-    func yearEnd() -> Date {
-        let year = Calendar.current.component(.year, from: Date())
-        return Calendar.current.date(from: DateComponents(year: year + 1, month: 1, day: 1))!
-    }
-
-    // MARK: Photos
     func requestPhotos() {
-        PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
-            guard status == .authorized || status == .limited else { return }
-            let opts = PHFetchOptions()
-            opts.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@",
-                                         yearStart() as NSDate, yearEnd() as NSDate)
-            let result = PHAsset.fetchAssets(with: .image, options: opts)
-            DispatchQueue.main.async { photoCount = result.count }
+        PHPhotoLibrary.requestAuthorization(for: .readWrite) { st in
+            DispatchQueue.main.async {
+                switch st {
+                case .authorized, .limited:
+                    status = st == .limited ? "Limited access — tap Allow Photos again to add more." : "Photos connected."
+                    countPhotos()
+                case .denied, .restricted:
+                    status = "Photos is off. Turn it on in Settings → Privacy → Photos."
+                default:
+                    status = "Photos not decided yet."
+                }
+            }
         }
     }
 
-    // MARK: Calendar
+    func countPhotos() {
+        let cal = Calendar.current
+        let year = cal.component(.year, from: Date())
+        let start = cal.date(from: DateComponents(year: year, month: 1, day: 1))!
+        let end = cal.date(from: DateComponents(year: year + 1, month: 1, day: 1))!
+        let opts = PHFetchOptions()
+        opts.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@", start as NSDate, end as NSDate)
+        let result = PHAsset.fetchAssets(with: .image, options: opts)
+        DispatchQueue.main.async { photoCount = result.count }
+    }
+
     func requestCalendar() {
         let store = EKEventStore()
         store.requestFullAccessToEvents { granted, _ in
-            guard granted else { return }
-            let pred = store.predicateForEvents(withStart: yearStart(), end: yearEnd(), calendars: nil)
-            let count = store.events(matching: pred).count
-            DispatchQueue.main.async { eventCount = count }
+            DispatchQueue.main.async {
+                guard granted else {
+                    status = "Calendar is off. Turn it on in Settings → Privacy → Calendars."
+                    return
+                }
+                status = "Calendar connected."
+                let cal = Calendar.current
+                let year = cal.component(.year, from: Date())
+                let start = cal.date(from: DateComponents(year: year, month: 1, day: 1))!
+                let end = cal.date(from: DateComponents(year: year + 1, month: 1, day: 1))!
+                let pred = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+                eventCount = store.events(matching: pred).count
+            }
+        }
+    }
+}
+
+final class LocationHelper: NSObject, ObservableObject, CLLocationManagerDelegate {
+    private let manager = CLLocationManager()
+    @Published var placeName: String?
+
+    override init() {
+        super.init()
+        manager.delegate = self
+    }
+
+    func request() {
+        manager.requestWhenInUseAuthorization()
+        manager.requestLocation()
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
+            manager.requestLocation()
         }
     }
 
-    // MARK: Health
-    func requestHealth() {
-        guard HKHealthStore.isHealthDataAvailable() else { return }
-        let store = HKHealthStore()
-        let stepType = HKQuantityType(.stepCount)
-        store.requestAuthorization(toShare: [], read: [stepType]) { granted, _ in
-            guard granted else { return }
-            let pred = HKQuery.predicateForSamples(withStart: yearStart(), end: Date())
-            let q = HKStatisticsQuery(quantityType: stepType, quantitySamplePredicate: pred, options: .cumulativeSum) { _, stats, _ in
-                let total = stats?.sumQuantity()?.doubleValue(for: .count()) ?? 0
-                DispatchQueue.main.async { steps = Int(total) }
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let loc = locations.first else { return }
+        CLGeocoder().reverseGeocodeLocation(loc) { places, _ in
+            DispatchQueue.main.async {
+                self.placeName = places?.first?.locality ?? places?.first?.name ?? "Somewhere"
             }
-            store.execute(q)
         }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        DispatchQueue.main.async { self.placeName = "Location off" }
     }
 }

@@ -24,6 +24,10 @@
     <array>
         <string>UIInterfaceOrientationPortrait</string>
     </array>
+    <key>UIViewControllerBasedStatusBarAppearance</key>
+    <false/>
+    <key>UIStatusBarHidden</key>
+    <false/>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>My 2027 counts your photos to build your yearly wrap.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
@@ -32,7 +36,9 @@
     <string>My 2027 reads your listening history for your yearly wrap.</string>
     <key>NSCalendarsUsageDescription</key>
     <string>My 2027 counts your events for your yearly wrap.</string>
-    <key>NSHealthShareUsageDescription</key>
-    <string>My 2027 reads steps and workouts for your yearly wrap.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>My 2027 counts your events for your yearly wrap.</string>
+    <key>NSRemindersUsageDescription</key>
+    <string>My 2027 counts your reminders for your yearly wrap.</string>
 </dict>
 </plist>
