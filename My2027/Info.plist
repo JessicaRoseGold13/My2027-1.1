@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>My 2027</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>My 2027 counts your photos to build your yearly wrap.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>My 2027 uses your location to show places you visited this year.</string>
+    <key>NSAppleMusicUsageDescription</key>
+    <string>My 2027 reads your listening history for your yearly wrap.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>My 2027 counts your events for your yearly wrap.</string>
+    <key>NSHealthShareUsageDescription</key>
+    <string>My 2027 reads steps and workouts for your yearly wrap.</string>
+</dict>
+</plist>
